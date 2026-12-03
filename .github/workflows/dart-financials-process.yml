@@ -1,8 +1,8 @@
 name: 재무지표 가공
 
 on:
-  schedule:
-    - cron: '0 19 * * 1-5'
+  # 2026-12-03: 예약(schedule)은 Hostinger 크론 → server/cron-scripts/dispatch-public.sh 로 옮김
+  #   (GitHub 예약이 11~13시간 늦거나 빠짐 — 12-01·12-02). 이제 이 크론이 유일한 트리거다.
   workflow_dispatch:
 
 jobs:
