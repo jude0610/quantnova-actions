@@ -5,6 +5,12 @@ on:
     - cron: '30 18 * * *'
   workflow_dispatch:
 
+
+# 같은 작업이 겹쳐 돌지 않게 — 앞 실행이 끝날 때까지 기다린다(2026-12-12)
+concurrency:
+  group: cleanup-accounts
+  cancel-in-progress: false
+
 jobs:
   cleanup-accounts:
     name: '탈퇴 계정 정리 (KST 03:30 매일)'

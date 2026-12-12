@@ -3,6 +3,12 @@ name: KRX 일일 주가
 on:
   workflow_dispatch:
 
+
+# 같은 작업이 겹쳐 돌지 않게 — 앞 실행이 끝날 때까지 기다린다(2026-12-12)
+concurrency:
+  group: krx-daily
+  cancel-in-progress: false
+
 jobs:
   krx-daily:
     name: 'KRX 일일 주가 (KST 08:30 화~토)'

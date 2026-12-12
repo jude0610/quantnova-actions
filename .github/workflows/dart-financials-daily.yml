@@ -5,6 +5,12 @@ on:
   #   (GitHub 예약이 11~13시간 늦거나 빠짐 — 12-01·12-02). 이제 이 크론이 유일한 트리거다.
   workflow_dispatch:
 
+
+# 같은 작업이 겹쳐 돌지 않게 — 앞 실행이 끝날 때까지 기다린다(2026-12-12)
+concurrency:
+  group: dart-financials-daily
+  cancel-in-progress: false
+
 jobs:
   dart-financials-daily:
     name: 'DART 재무제표 수집 (KST 01:00 화~토, Step 1+2)'

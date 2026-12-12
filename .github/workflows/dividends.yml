@@ -5,6 +5,12 @@ on:
     - cron: '0 17 * * 1-5'
   workflow_dispatch:
 
+
+# 같은 작업이 겹쳐 돌지 않게 — 앞 실행이 끝날 때까지 기다린다(2026-12-12)
+concurrency:
+  group: dividends
+  cancel-in-progress: false
+
 jobs:
   dividends:
     name: '배당 수집 (KST 02:00 화~토)'
