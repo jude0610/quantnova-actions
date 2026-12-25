@@ -52,6 +52,8 @@ jobs:
             local desc="$1"; shift
             local attempt rc
             for attempt in 1 2 3 4 5; do
+              # 위 ssh-keyscan 이 실패했으면 서버 키가 비어 있다 — 그대로면 접속이 살아나도 거절되므로 다시 받는다
+              [ -s ~/.ssh/known_hosts ] || ssh-keyscan -p 65002 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
               set +e
               ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "$@" > /tmp/qn_out 2> /tmp/qn_err
               rc=$?

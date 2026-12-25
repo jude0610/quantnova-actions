@@ -40,10 +40,12 @@ jobs:
           # **1회 실패 = 하루치 결손**이었다. 다음 실행까지 24시간이므로 백오프를
           # 넉넉히 준다(30·60·90·120초).
           for attempt in 1 2 3 4 5; do
-            if ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh krx-stocks'; then
-              exit 0
-            fi
-            rc=$?
+            # 위 ssh-keyscan 이 실패했으면 서버 키가 비어 있다 — 그대로면 접속이 살아나도 거절되므로 다시 받는다
+            [ -s ~/.ssh/known_hosts ] || ssh-keyscan -p 65002 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            # 🔴 if 문 뒤에서 $? 를 읽으면 항상 0 이다 — 실패가 «성공»으로 끝나고 재시도도 안 된다(2026-12-25)
+            rc=0
+            ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh krx-stocks' || rc=$?
+            [ "$rc" -eq 0 ] && exit 0
             # 255 = SSH 계층 실패(접속 타임아웃·세션 끊김). 그 외 코드는 원격 작업
             # 자체가 실패한 것이므로 재시도하지 않고 그대로 드러낸다.
             if [ "$rc" -ne 255 ]; then

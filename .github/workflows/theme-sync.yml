@@ -55,10 +55,12 @@ jobs:
           # 접속 실패(exit 255)만 재시도한다 — 2026-08-15 이 잡도 `Connection timed out`
           # 한 방에 통째로 실패했다. 재시도 없이 단발로 쏘면 하루치가 그대로 날아간다.
           for attempt in 1 2 3 4 5; do
-            if ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh get-stock-codes' > /tmp/codes.json; then
-              exit 0
-            fi
-            rc=$?
+            # 위 ssh-keyscan 이 실패했으면 서버 키가 비어 있다 — 그대로면 접속이 살아나도 거절되므로 다시 받는다
+            [ -s ~/.ssh/known_hosts ] || ssh-keyscan -p 65002 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            # 🔴 if 문 뒤에서 $? 를 읽으면 항상 0 이다 — 실패가 «성공»으로 끝나고 재시도도 안 된다(2026-12-25)
+            rc=0
+            ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh get-stock-codes' > /tmp/codes.json || rc=$?
+            [ "$rc" -eq 0 ] && exit 0
             if [ "$rc" -ne 255 ]; then
               echo "❌ 원격 작업 실패 (exit $rc) — 재시도하지 않습니다" >&2
               exit "$rc"
@@ -85,10 +87,12 @@ jobs:
           # 접속 실패(exit 255)만 재시도한다 — 2026-08-15 이 잡도 `Connection timed out`
           # 한 방에 통째로 실패했다. 재시도 없이 단발로 쏘면 하루치가 그대로 날아간다.
           for attempt in 1 2 3 4 5; do
-            if ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh import-themes' < /tmp/themes.json; then
-              exit 0
-            fi
-            rc=$?
+            # 위 ssh-keyscan 이 실패했으면 서버 키가 비어 있다 — 그대로면 접속이 살아나도 거절되므로 다시 받는다
+            [ -s ~/.ssh/known_hosts ] || ssh-keyscan -p 65002 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+            # 🔴 if 문 뒤에서 $? 를 읽으면 항상 0 이다 — 실패가 «성공»으로 끝나고 재시도도 안 된다(2026-12-25)
+            rc=0
+            ssh -p 65002 -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 "$SSH_USER@$SSH_HOST" 'bash ~/domains/*/qn-current/server/scripts/qn-task.sh import-themes' < /tmp/themes.json || rc=$?
+            [ "$rc" -eq 0 ] && exit 0
             if [ "$rc" -ne 255 ]; then
               echo "❌ 원격 작업 실패 (exit $rc) — 재시도하지 않습니다" >&2
               exit "$rc"
