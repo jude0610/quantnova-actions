@@ -6,6 +6,11 @@ name: Theme Sync
 
 on:
   workflow_dispatch:
+    inputs:
+      machine:
+        description: '몇 번째 컴퓨터인지 (자동 — 비워 둔다)'
+        required: false
+        type: string
   schedule:
     # 매주 토요일 KST 06:00 (UTC 금요일 21:00)
     - cron: '0 21 * * 5'
@@ -13,6 +18,10 @@ on:
 concurrency:
   group: theme-sync
   cancel-in-progress: false
+
+# 접속이 막혔을 때 자신을 새 컴퓨터에서 다시 시작하는 데만 쓴다
+permissions:
+  actions: write
 
 jobs:
   theme-sync:
@@ -48,6 +57,7 @@ jobs:
           ssh-keyscan -p 65002 "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: 종목 코드 조회
+        id: codes
         env:
           SSH_USER: ${{ secrets.HOSTINGER_USER }}
           SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
@@ -70,6 +80,7 @@ jobs:
             sleep $((attempt * 30))
           done
           echo "❌ SSH 접속 5회 연속 실패" >&2
+          echo "blocked=1" >> "$GITHUB_OUTPUT"
           exit 1
 
       - name: LS증권 테마 수집
@@ -80,6 +91,7 @@ jobs:
         working-directory: server
 
       - name: DB 저장
+        id: save
         env:
           SSH_USER: ${{ secrets.HOSTINGER_USER }}
           SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
@@ -102,4 +114,21 @@ jobs:
             sleep $((attempt * 30))
           done
           echo "❌ SSH 접속 5회 연속 실패" >&2
+          echo "blocked=1" >> "$GITHUB_OUTPUT"
           exit 1
+
+      # GitHub 컴퓨터마다 주소(IP)가 다르고 가끔 그 주소만 서버에 막힌다 — 같은 컴퓨터에서는 몇 번을 해도 실패한다(2026-12-29·30)
+      - name: 접속이 막혔으면 새 컴퓨터에서 다시 시작
+        if: failure() && (steps.codes.outputs.blocked == '1' || steps.save.outputs.blocked == '1')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACHINE: ${{ inputs.machine || '1' }}
+        run: |
+          if [ "$MACHINE" -ge 3 ]; then
+            echo "❌ 컴퓨터 3대에서 모두 접속하지 못했습니다 — 서버 상태를 확인하세요" >&2
+            exit 1
+          fi
+          NEXT=$((MACHINE + 1))
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/theme-sync.yml/dispatches" \
+            -f "ref=$GITHUB_REF_NAME" -f "inputs[machine]=$NEXT"
+          echo "🔁 새 컴퓨터($NEXT/3)에서 다시 시작했습니다 — 결과는 다음 실행에서 확인하세요"
